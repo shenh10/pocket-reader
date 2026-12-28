@@ -1,3 +1,4 @@
+import { createReaderHandler } from "./public-api";
 import { Router } from "express";
 import { APP_TIMEZONE, CATEGORY_LABELS, IMPORTANCE_LABELS } from "./config";
 import {
@@ -9,6 +10,7 @@ import {
   updatePullRequestState,
   pool
 } from "./db";
+import { paperHandler } from "./papers";
 import { createTopicsStore } from "./topics-store";
 import { topicArticle, topicIdPattern, topicSummary } from "../shared/topics";
 import { normalizeDateInput, recentHalfYearRange, todayISODate } from "./date";
@@ -17,6 +19,12 @@ import { sendDesktopNotification } from "./notifications";
 
 export function createApiRouter(): Router {
   const router = Router();
+  const reader = createReaderHandler({ papers: paperHandler(pool), days: listSnapshots, dashboard: getDashboard, timeline: getTimeline, highlights: getAnnualHighlights });
+  router.use(["/papers", "/v1/papers"], async (req, res) => {
+    const response = await reader(new Request(`http://localhost/v1/papers${req.url.replace(/^\/(?=\?|$)/, "")}`, { method: req.method }));
+    response.headers.forEach((value, name) => res.set(name, value));
+    res.status(response.status).send(await response.text());
+  });
   const topics = createTopicsStore(pool);
 
   // Validate the raw path before Express decodes :id (malformed escapes would

@@ -21,7 +21,7 @@ export async function serviceBase() {
   return setServiceBase(base);
 }
 export async function readService(route, { onStatus = () => {} } = {}) {
-  if (!/^(?:(?:summary|days|dashboard|timeline|highlights)(?:\?[^#]*)?|topics(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?)$/.test(route))
+  if (!/^(?:(?:papers|summary|days|dashboard|timeline|highlights)(?:\?[^#]*)?|papers\/(?:[a-z0-9]+(?:-[a-z0-9]+)*|\d{4}\.\d{4,5})|topics(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?)$/.test(route))
     throw Error("不支持的日报接口");
   const url = new URL(route, await serviceBase()).href;
   // Query parameters identify different dates and timeline pages; never strip them here.
@@ -31,7 +31,9 @@ export async function readService(route, { onStatus = () => {} } = {}) {
   };
   const endpoint = route.split("?")[0];
   const validate = (value) =>
-    endpoint === "topics"
+    endpoint === "papers" ? Array.isArray(value?.items) && value.items.every(isPaper)
+    : endpoint.startsWith("papers/") ? isPaper(value?.paper)
+    : endpoint === "topics"
       ? value && Array.isArray(value.topics) && value.topics.every(isTopicSummary)
       : endpoint.startsWith("topics/")
         ? value && isTopicSummary(value.topic) && value.topic.id === endpoint.slice(7) &&
@@ -43,6 +45,10 @@ export async function readService(route, { onStatus = () => {} } = {}) {
         ? value && "latestDate" in value
         : value && Array.isArray(value.prs);
   return readContent(url, { cache, onStatus, validate });
+}
+
+function isPaper(item) {
+  return typeof item?.title === "string" && Array.isArray(item.tags) && typeof item.arxiv_id === "string";
 }
 
 function isTopicSummary(topic) {
