@@ -9,6 +9,7 @@ import type {
 import { topicArticle, topicIdPattern, topicSummary } from "../shared/topics";
 import type { TopicsStore } from "./topics-store";
 export interface ReaderStore {
+  papers?: ReturnType<typeof import("./papers").paperHandler>;
   topics?: TopicsStore["topics"];
   topic?: TopicsStore["topic"];
   analysisProgress?(): Promise<AnalysisProgress>;
@@ -83,6 +84,10 @@ export function createReaderHandler(store: ReaderStore) {
       params = url.searchParams;
     try {
       if (route === "health") return reply({ ok: true, version: 1 });
+      if (route === "papers" || route.startsWith("papers/")) {
+        if (!store.papers) return reply({ error: "论文服务暂时不可用。" }, 503);
+        return await store.papers(route, params, reply);
+      }
       if (route === "topics") {
         if (!store.topics) return reply({ error: "专题服务暂时不可用。" }, 503);
         return reply({ topics: (await store.topics()).map(topicSummary) });

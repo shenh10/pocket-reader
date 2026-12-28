@@ -1,3 +1,4 @@
+import { Papers } from "./Papers";
 import { TopicLibrary } from "./TopicLibrary";
 import { dailyLearningPicks } from "../shared/curation";
 import { readService } from "../../../shared/service-client.js";
@@ -672,15 +673,19 @@ function EmptyLane() {
 }
 
 export function App() {
-  const [topicsView, setTopicsView] = useState(() => new URLSearchParams(location.search).get("view") === "topics");
+  const [readerSearch, setReaderSearch] = useState(() => location.search);
   useEffect(() => {
-    const sync = () => setTopicsView(new URLSearchParams(location.search).get("view") === "topics");
+    const sync = () => setReaderSearch(location.search);
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
-  function changeReaderSurface(topics: boolean) {
+  const view = new URLSearchParams(readerSearch).get("view");
+  const topicsView = view === "topics", papersView = view === "papers";
+  function changeReaderSurface(topics: boolean, papers = false) {
     const url = new URL(location.href);
-    if (topics) url.searchParams.set("view", "topics");
+    url.searchParams.delete("paper");
+    if (papers) url.searchParams.set("view", "papers");
+    else if (topics) url.searchParams.set("view", "topics");
     else { url.searchParams.delete("view"); url.searchParams.delete("topic"); }
     url.hash = "";
     history.pushState(null, "", url);
@@ -1000,12 +1005,13 @@ export function App() {
 
   const snapshot = dashboard?.snapshot;
   const readerNavigation = <nav className="readerSurfaceTabs" aria-label="阅读栏目">
-    <button className={!topicsView ? "selected" : ""} onClick={() => changeReaderSurface(false)}>日报</button>
+    <button className={!topicsView && !papersView ? "selected" : ""} onClick={() => changeReaderSurface(false)}>日报</button>
     <button className={topicsView ? "selected" : ""} onClick={() => changeReaderSurface(true)}>知识专题</button>
+    <button className={papersView ? "selected" : ""} onClick={() => changeReaderSurface(false, true)}>论文</button>
   </nav>;
-  if (topicsView) return <main className="shell topicShell">
+  if (topicsView || papersView) return <main className="shell topicShell">
     <section className="topBand"><div className="brandBlock"><div className="mark"><TerminalSquare size={24} /></div><div><p className="eyebrow">AI INFRA DAILY</p><h1>PR Radar</h1></div></div></section>
-    {readerNavigation}<TopicLibrary />
+    {readerNavigation}{papersView ? <Papers /> : <TopicLibrary />}
   </main>;
 
 

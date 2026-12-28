@@ -2,6 +2,7 @@
 import { createPushHandler } from "./push-api";
 import { pushStore } from "./push-store";
 import { createReaderHandler } from "./public-api";
+import { paperHandler } from "./papers";
 import { createTopicsStore } from "./topics-store";
 import {
   getDashboard,
@@ -17,6 +18,7 @@ declare const Deno: {
 };
 const reader = createReaderHandler({
     ...createTopicsStore(pool),
+    papers: paperHandler(pool),
     analysisProgress: getAnalysisProgress,
     days: () => listSnapshots(10000),
     dashboard: (date) => getDashboard(date, true),
